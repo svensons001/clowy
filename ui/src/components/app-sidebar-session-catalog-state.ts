@@ -173,7 +173,7 @@ export async function refetchExpandedSessionCatalogPages(params: {
             );
           const requestedCursors = new Set<string>();
           for (let loadedPages = 0; loadedPages < pageDepth && nextCursor; loadedPages += 1) {
-            if (!params.canRequestPage()) {
+            if (!params.isCurrent() || !params.canRequestPage()) {
               return preserveExpandedCatalogHost(
                 catalog.requiresFreshList ? { ...host, pending: true } : host,
                 previous,
