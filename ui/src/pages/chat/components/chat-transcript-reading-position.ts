@@ -557,7 +557,7 @@ export class TranscriptReadingPosition {
     }
     offsetState.hiddenOffset = null;
     if (!initialRange.pending && (!offsetState.hasPendingCommand || this.host.canFollowEnd)) {
-      this.scrollTo(this.host.canFollowEnd ? "end" : offset);
+      this.scrollTo(this.host.canFollowEnd ? "end" : offset, offset);
     }
   }
 
@@ -772,12 +772,12 @@ export class TranscriptReadingPosition {
     }
   }
 
-  private scrollTo(target: number | "end"): void {
+  private scrollTo(target: number | "end", from?: number): void {
     const element = this.host.scrollElement;
     if (!element) {
       return;
     }
-    const before = element.scrollTop;
+    const before = from ?? element.scrollTop;
     if (target !== "end" && target > (maxTranscriptScrollOffset(element) ?? 0)) {
       this.commitRange(target + element.clientHeight + this.host.layout.rowShift);
     }
