@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show, useContext } from "solid-js";
+import { createMemo, createSignal, flush, For, Show, useContext } from "solid-js";
 import type {
   ControlUiSessionBranch,
   ControlUiSessionPullRequest,
@@ -114,9 +114,26 @@ export function ChatPullRequestsContent(props: ChatPullRequestsProps) {
   const workRow = () => !props.publishedOnly && showWorkRow(props);
   const rows = createMemo(() => chatPullRequestRows(props));
   const [expanded, setExpanded] = createSignal(false);
-  const hidden = () => (props.previewLimit ? rows().length - props.previewLimit : 0);
-  const visible = () =>
-    hidden() > 0 && !expanded() ? rows().slice(0, props.previewLimit) : rows();
+  const [menuUrl, setMenuUrl] = createSignal<string>();
+  const visible = () => {
+    const limit = props.previewLimit;
+    return limit && !expanded()
+      ? rows().filter((entry, index) => index < limit || entry.url === menuUrl())
+      : rows();
+  };
+  const hidden = () => {
+    const limit = props.previewLimit;
+    return limit ? rows().length - (expanded() ? limit : visible().length) : 0;
+  };
+  let list: HTMLElement | undefined;
+  const changeExpanded = (next: boolean) => {
+    const first = visible().length;
+    setExpanded(next);
+    if (next) {
+      flush();
+      list?.querySelectorAll<HTMLAnchorElement>(".chat-pr__link")[first]?.focus();
+    }
+  };
   const ciNotice = createMemo(() => {
     const parts = rows()
       .toSorted((left, right) => left.url.localeCompare(right.url))
@@ -247,7 +264,7 @@ export function ChatPullRequestsContent(props: ChatPullRequestsProps) {
       <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {ciNotice()}
       </span>
-      <div class="chat-prs">
+      <div ref={(element) => (list = element)} class="chat-prs">
         <Show
           when={workRow()}
           fallback={
@@ -258,13 +275,17 @@ export function ChatPullRequestsContent(props: ChatPullRequestsProps) {
                     entry={pullRequest()}
                     owner={props}
                     published={published()?.url === pullRequest().url}
+                    onMenuOpenChange={(open) => {
+                      const { url } = pullRequest();
+                      setMenuUrl((current) => (open ? url : current === url ? undefined : current));
+                    }}
                   />
                 )}
               </For>
               <ChatDetailsMore
                 hidden={hidden()}
                 expanded={expanded()}
-                onExpandedChange={setExpanded}
+                onExpandedChange={changeExpanded}
               />
               <Show when={recovery()}>
                 {(publication) => (
@@ -285,6 +306,7 @@ function PullRequestRow(props: {
   entry: PullRequestRowEntry;
   owner: ChatPullRequestsProps;
   published: boolean;
+  onMenuOpenChange: (open: boolean) => void;
 }) {
   const details = () => {
     const request = props.entry.request;
@@ -420,6 +442,7 @@ function PullRequestRow(props: {
           presented={props.owner.presented ?? true}
           dismissed={props.owner.dismissed}
           onDismiss={dismiss}
+          onOpenChange={props.onMenuOpenChange}
           url={props.entry.url}
           pullRequest={details()}
           ciInspectable={!props.entry.request?.taskOnly}
