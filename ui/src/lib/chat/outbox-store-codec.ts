@@ -89,6 +89,7 @@ export function sameQueuedDeliveryVersion(left: ChatQueueItem, right: ChatQueueI
         left.queueMode === right.queueMode)) &&
     left.sendAttempts === right.sendAttempts &&
     left.sendState === right.sendState &&
+    left.sendPaused === right.sendPaused &&
     sameQueuedDeliveryDestination(left, right) &&
     left.orderKey === right.orderKey &&
     left.widgetPrompt === right.widgetPrompt &&
@@ -335,6 +336,9 @@ export function normalizeStoredQueueItem(
     if (fieldValue) {
       item[key] = fieldValue;
     }
+  }
+  if (entry.sendPaused === true) {
+    item.sendPaused = true;
   }
   if (entry.waitingForInjection === true) {
     item.waitingForInjection = true;

@@ -149,7 +149,7 @@ type ChatAbortRunState = ChatAbortTargetState & {
   lastError?: string | null;
   chatError?: string | null;
   chatRunError?: ChatRunError | null;
-  chatQueue?: readonly ChatQueueItem[];
+  chatQueue?: ChatQueueItem[];
   lastLocalTerminalReconcile?: LocalTerminalReconcile | null;
   refreshCurrentChat?: () => Promise<void>;
 };
@@ -422,13 +422,18 @@ export async function handleAbortChat(host: ChatAbortHost, opts?: ChatAbortOptio
   host.cancelScheduledRetry?.();
   const scope = resolveStoredUiConversationIdentity(host, host.sessionKey);
   chatOutboxOwner(host).admissions.cancelRequests(host, { sessionKey: host.sessionKey });
-  setChatQueuePaused(host, true, scope);
+  const queuePauseSaved = setChatQueuePaused(host, true, scope);
+  if (!queuePauseSaved) {
+    setChatError(host, t("chat.queue.pauseStorageFailed"));
+  }
   const disconnectedIntent =
     !host.connected && host.client ? currentChatAbortIntent(host, host.client) : null;
   const pendingAbort =
     disconnectedIntent?.runId && disconnectedIntent.recoveryScope ? disconnectedIntent : null;
   if (!host.connected && !pendingAbort) {
-    setChatError(host, t("chat.questions.disconnected"));
+    if (queuePauseSaved) {
+      setChatError(host, t("chat.questions.disconnected"));
+    }
     return;
   }
   if (!opts?.preserveDraft) {

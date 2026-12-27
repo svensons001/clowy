@@ -214,6 +214,7 @@ export type ChatQueueItem = {
   displayTargetRunId?: string | null;
   waitingForInjection?: true;
   sendAttempts?: number;
+  sendPaused?: true;
   sendError?: string;
   sendRunId?: string;
   retryAbortedAttempt?: string;

@@ -197,7 +197,7 @@ export function retireEditedQueuedMessageSource(
       edit.sourceWasDurable ||
       chatOutboxOwner(host).durable(host, edit.id) !== undefined ||
       !source ||
-      !sameQueuedDeliveryVersion(source, edit.source)
+      !sameQueuedDeliveryVersion(source, { ...edit.source, sendPaused: source.sendPaused })
     ) {
       return;
     }

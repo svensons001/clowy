@@ -127,7 +127,10 @@ export async function steerQueuedChatMessage(host: ChatHost, id: string): Promis
 type ChatQueueMoveResult = "moved" | "rejected" | "noop";
 
 export function resumeChatQueue(host: ChatHost): void {
-  setChatQueuePaused(host, false);
+  if (!setChatQueuePaused(host, false)) {
+    setChatError(host, chatOfflineQueueStorageError());
+    return;
+  }
   void flushChatQueueForEvent(host);
 }
 

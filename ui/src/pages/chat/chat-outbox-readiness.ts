@@ -86,6 +86,7 @@ const resetRetryState = (
         )
       : {}),
     sendAttempts: attempted ? entry.sendAttempts : 0,
+    sendPaused: undefined,
     sendError: entry.sendState === "failed" ? entry.sendError : undefined,
     sendRequestStartedAtMs: attempted ? entry.sendRequestStartedAtMs : undefined,
     sendRunId: renewAdmission ? generateUUID() : entry.sendRunId,
@@ -210,7 +211,7 @@ export async function retryChatDelivery(
     }
     return;
   }
-  if (!userInitiated && parkedChatQueueRows(host, located.scope)?.has(id)) {
+  if (!userInitiated && (item.sendPaused || parkedChatQueueRows(host, located.scope)?.has(id))) {
     return;
   }
   if (

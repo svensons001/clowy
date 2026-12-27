@@ -167,7 +167,12 @@ export function admitStoredChatComposerQueueItemResult(
       replaces &&
       !storedQueue.some(
         (entry) =>
-          entry.id === replaces.id && queueItemVersionMatches(entry, replaces.expected, scope),
+          entry.id === replaces.id &&
+          queueItemVersionMatches(
+            entry,
+            { ...replaces.expected, sendPaused: entry.sendPaused },
+            scope,
+          ),
       )
     ) {
       return "source-changed";
