@@ -1,3 +1,16 @@
+> [!NOTE]
+> **This is Sven Hotzkow’s working fork of OpenClaw.** The additions live in
+> [`clowy/`](clowy/README.md): the assistant’s identity, its rules, the user model
+> and its skills, published for review. Everything below is upstream OpenClaw from
+> [openclaw/openclaw](https://github.com/openclaw/openclaw) and is synced from
+> there; fork-specific work is kept out of this file.
+>
+> Two things built on top of this fork: the native
+> [voice pass](https://github.com/svensons001/openclaw-voice-pass)
+> (proposed in [openclaw#234229](https://github.com/openclaw/openclaw/pull/234229))
+> and the MCP connectors between
+> [OpenClaw and OpenWork](https://github.com/svensons001/OpenClaw_MCP_Connect).
+
 # OpenClaw 🦞 — Your assistant, on your devices, in your chats
 
 <p align="center">
