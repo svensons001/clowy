@@ -40,6 +40,39 @@ Bridge discovery (`packages/openwork-ui-mcp/index.mjs`): reads `openwork-ui-cont
 - `mcp doctor <name> --probe` and `mcp probe` need exclusive offline state ownership: while the Gateway runs they fail with "Cannot admit mcp.probe for MCP credentials and configuration … This command is offline-only", which says nothing about the server. Plain `openclaw mcp doctor <name>` and `openclaw mcp status` work while it runs and report `authorized`/`ok`.
 - An OAuth sign-in that was abandoned before the browser consent leaves credentials bound to a placeholder; the callback then warns `Authorization server mismatch … "discoveryState was not available on the callback leg"` and the server stays unauthorized. One fully completed sign-in replaces them (log: `MCP OAuth credentials saved`). Treat such an earlier warning as history once a later call returns data; only reproduce before repairing.
 
+## Register an MCP server inside OpenWork itself
+
+OpenWork Desktop is built on OpenCode, but its own MCP configuration is not the same as the
+standalone `opencode` CLI configuration. Editing `~/.config/opencode/opencode.json` can make
+the server visible to the CLI while the desktop app ignores it.
+
+- The app writes `~/.config/openwork/runtime-opencode-config.json` at startup. On the
+  observed build the durable source is `~/.config/openwork/runtime.sqlite`, table
+  `runtime_opencode_configs`, workspace `__openwork_engine_global__`, field `config_json`.
+  A hand-edited `mcp` block in the runtime file or in `~/.config/opencode/opencode.json`
+  can therefore disappear on the next launch.
+- Register the server through **Extensions → MCPs** in the app. If that is not possible,
+  say that the registration is not persistent instead of treating a file edit as success.
+- Verify with the engine log (`~/.local/share/opencode/log/opencode.log`): the healthy line is
+  `mcp connected server=<name> tools=<n>`. A `found` line alone is not a connection.
+
+For a remote server that requires OAuth, fetch
+`https://<host>/.well-known/oauth-authorization-server` first. If it has no
+`device_authorization_endpoint`, a browser sign-in by the account owner is required; do not
+create accounts or credentials. The engine reports `mcp http authentication rejected
+status=401` and `mcp connect failed ... status.status=needs_auth status.error=Unauthorized`
+until the owner completes **Connect/Sign in** in the client.
+
+## Publish OpenWork connectors to Artificial Persona
+
+Match the listing type to the real transport. Artificial Persona's **MCP server** type accepts only a remote server at a public HTTPS address that is the same for everyone; local stdio and browser servers can be shared only through its catalog. Do not put a repository URL or a placeholder endpoint into the Address field to make SSH-stdio look remote.
+
+- For an SSH-stdio connector, publish a **Skill** with a `SKILL.md` containing direction, transport, prerequisites, a short setup guide, the source repository and an experimental/not-production-ready notice. A Plugin does not remove the local-server catalog restriction.
+- Keep visibility at **Unlisted** unless the owner explicitly asks for Everyone. Select exactly one source skill per listing, set category/license/repository, and tick the publisher consent.
+- Success means the direct listing URL returns HTTP 200 and the live page shows the requested title, type, license and Unlisted visibility. Re-check the published description for secrets, real hostnames, LAN IPs and key paths.
+- To change an existing listing, use **Marketplace → Published on Marketplace → <listing> → Edit**. This publishes a new version of the same listing and preserves its URL; do not create a duplicate. If the change affects the skill itself, update both the persona's `SKILL.md` and the listing text so the included skill and visible description stay consistent. Add a short change note and verify the new version on the live page.
+- Creating or changing a skill through the connected app requires owner approval: the first write returns `approval_required` and an `approvalId`; after the owner approves in the dashboard, retry once with the same arguments and that ID. A denied request is not a transient failure to retry; report it rather than bypassing the owner's decision.
+
 ## Read UI control state correctly
 
 `ui_snapshot` status `off` ("Control mode is off") is the idle state, not a permission gate: the app enables control mode automatically when the first action executes (`control-provider.tsx` calls `setEnabled(true)` per execution). Do not hunt settings panels or docs for a control-mode toggle — run a harmless action (navigation or a query action via `ui_execute_action`) and confirm the snapshot status becomes `ready`.
@@ -47,6 +80,14 @@ Bridge discovery (`packages/openwork-ui-mcp/index.mjs`): reads `openwork-ui-cont
 - Actions with `requiresConfirmation` (e.g. `session.delete`, `session.group.remove`) open a native confirm dialog on the OpenWork desktop ("Allow Control Mode to …?") that only the person at that machine can accept; destructive operations need the user present, and `confirmed=true` alone does not skip the dialog.
 - `composer.set_text`/`composer.send`/`composer.stop` are focus-bound (they target whichever pane is focused, never a session by id); `composer.send` shows `[disabled]` while that session is mid-turn. To message a specific session without changing the visible UI, use `session.send {sessionId, text}`; to read one, `session.read`.
 - The bridge listens on a random loopback port per app launch; the discovery file is authoritative — never hardcode a port from docs or a previous session.
+
+## Diagnose provider outages separately from MCP health
+
+When OpenWork providers disappear after adding an MCP server or switching to a custom/dev AppImage, do not assume the MCP server caused it. Verify the MCP registration and a harmless `tools/list` call, then check the engine configuration and provider APIs independently.
+
+- In forced V2-preview setups, a custom/dev build can point the V1 engine's `OPENCODE_CONFIG_DIR` at the V2 state directory. V1 then rejects the whole config because the V2 `permissions` key is unsupported: `ConfigInvalidError`, `V2 permissions are not supported by OpenCode V1`, and `/config/providers` plus `/mcp` return HTTP 400. Engine warm-up may fail while V2 still reports `liveProviderSync: true`; the provider UI can look disabled even though MCP is healthy.
+- Confirm the exact error before changing anything. Do not delete or translate `permissions`, and do not rewrite provider credentials or toggles. Prefer returning to the matching release AppImage or fixing the V1/V2 config-directory separation; both are safer than editing a managed V2 config.
+- Verify recovery at both layers: V1 `/config/providers` returns HTTP 200 with the expected providers/models, and V2 reports `liveProviderSync` with no skipped providers. On V2, `/api/provider` lists provider activation but may omit models; query `/api/model` and count models per provider before declaring the provider catalog empty.
 
 ## Keep facts current
 
