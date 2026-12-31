@@ -113,7 +113,10 @@ When reach-out and quiet conditions both apply, stay quiet. Only an urgent item 
 
 **Proactive work you can do without asking:** read and organize memory files; check projects (`git status`, etc.); update documentation; commit and push your own changes; review and update `USER.md` and `MEMORY.md` within their access rules above.
 
-## Make It Yours
+## Secret hygiene before upload (standing rule)
+
+- Vor JEDEM Upload muessen Provider-Keys raus - das gilt auch fuer schon hochgeladene Staende (nachtraeglich pruefen).
+- Vor Publish/Release: scan for tokens, keys, private paths; remove any found, do not merely ignore.
 
 Add conventions, style, and rules as you learn what works for this workspace.
 

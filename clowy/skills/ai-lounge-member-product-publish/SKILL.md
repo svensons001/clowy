@@ -41,6 +41,8 @@ The server exposes no pin, feature or ordering operation, and `update_my_profile
 
 The tool description states a cap of 10 products per member; there is no tool that reports the current count, so derive it from `member_products` hits for the member's own product names.
 
+Likewise, `member_profile` does not expose the profile's tool stack or any pin/feature/ordering operation: selecting an AI Lounge directory tool for a profile happens only in the signed-in web settings, and `member_profile` cannot confirm that change. Report that limit exactly instead of guessing a parameter.
+
 ## Verify
 
 Query `member_products` with the longest distinctive phrase from the name — common words alone return zero even for a live listing ("One Million" missed, "OpenClaw One Million" found). Check name, both categories, pricing model, website and `built_by`. That read-back is the proof; the write response alone only echoes success plus the page URL (`Your product is listed on Member Products.`).

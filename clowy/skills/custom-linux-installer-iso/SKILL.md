@@ -5,7 +5,7 @@ description: When building a customized Linux installer ISO, preserve manual dis
 
 # Custom Linux Installer ISO
 
-1. Download the upstream amd64 installer from its official release directory into a persistent project `source/` directory; download its published checksum file and verify it with `sha512sum -c`. Do not proceed on a mismatch.
+1. Download the upstream amd64 installer from its official release directory into a persistent project `source/` directory; download the published checksum file for that release and verify it with the matching tool (e.g. `sha256sum -c` or `sha512sum -c`, according to the checksum file). Do not proceed on a mismatch.
 2. Inspect its boot records with `xorriso -indev source.iso -report_el_torito as_mkisofs`, then extract boot-menu configs to a project `build/` directory before editing them.
 3. Keep installer defaults in a reviewed preseed/config file and never add partition, autopartition, or wipe directives unless the user has explicitly requested unattended disk handling; preserve normal interactive target-disk selection by default.
 4. Add the preseed argument only to the intended normal installer entries in both BIOS and UEFI boot menus; leave rescue and automated entries unchanged, and assert this in the boot-config patch step.
